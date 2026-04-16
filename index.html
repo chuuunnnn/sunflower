@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>一(5)班 向阳花园 - TeachFlow 云端版</title>
+    <script src="https://cdn.jsdelivr.net/npm/animejs@3.2.1/lib/anime.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #F59E0B; --bg: #FEFCE8; --text: #451A03; --border-dark: #78350F;
+            --bg-wisdom: #E0F2FE; --c-wisdom: #0284C7;
+            --bg-rule: #FEF3C7;   --c-rule: #D97706;
+            --bg-labor: #DCFCE7;  --c-labor: #16A34A;
+            --bg-love: #FFE4E6;   --c-love: #E11D48;
+        }
+
+        body {
+            font-family: 'Yuanti SC', 'YouYuan', 'Rounded Mplus 1c', 'Microsoft YaHei', sans-serif;
+            background-color: var(--bg);
+            background-image: radial-gradient(#FDE047 2px, transparent 2px); background-size: 35px 35px;
+            color: var(--text); margin: 0; padding: 10px 20px 80px 20px;
+            display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+            touch-action: manipulation; transition: background-color 0.3s;
+        }
+
+        /* ☁️ 云端状态指示器 */
+        #cloud-status {
+            position: fixed; top: 15px; right: 20px; background: #FFFBEB; border: 3px solid #D97706; 
+            padding: 8px 20px; border-radius: 20px; font-weight: bold; color: #B45309; 
+            z-index: 9999; box-shadow: 3px 3px 0px #FCD34D; transition: 0.3s;
+        }
+
+        .header { text-align: center; margin-bottom: 5px; margin-top: 15px;}
+        h1 { font-size: 3em; margin: 0; color: #D97706; text-shadow: 3px 3px 0px #FDE047; letter-spacing: 2px; }
+        .slogan { font-size: 1.2em; color: #15803D; margin-top: 5px; font-weight: bold; }
+
+        .legend-board {
+            background: #FFFFFF; border: 3px dashed #B45309; border-radius: 20px;
+            padding: 8px 20px; margin: 10px 0; display: inline-flex; gap: 15px;
+            align-items: center; box-shadow: 4px 4px 0px #FDE047;
+        }
+        .legend-item { font-size: 1em; font-weight: bold; display: flex; align-items: center; gap: 4px; color: #78350F; }
+
+        #noise-panel {
+            display: none; position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            background: #FFFFFF; padding: 15px 30px; border-radius: 30px; border: 4px solid var(--border-dark);
+            box-shadow: 10px 10px 0px #FCD34D; z-index: 2000; text-align: center; min-width: 400px;
+        }
+        #noise-emoji { font-size: 3.5em; margin-bottom: 5px; }
+        .noise-bar-bg { width: 100%; height: 20px; background: #FEF3C7; border-radius: 10px; overflow: hidden; border: 2px solid #D97706; }
+        #noise-bar-fill { width: 0%; height: 100%; background: #4ADE80; transition: width 0.1s; }
+
+        .control-panel {
+            background: #FFFFFF; border: 4px solid var(--border-dark); border-radius: 25px;
+            padding: 12px 20px; margin: 10px 0; width: 100%; max-width: 1450px;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+            box-shadow: 6px 6px 0px #FCD34D; position: relative; z-index: 10;
+        }
+        .panel-section { display: flex; align-items: center; gap: 8px; }
+        .panel-label { font-size: 1.1em; font-weight: bold; color: #78350F; }
+        
+        .wand-btn {
+            border: 3px solid var(--border-dark); padding: 6px 14px; border-radius: 12px;
+            font-size: 1.1em; font-weight: bold; cursor: pointer; font-family: inherit;
+            transition: 0.1s; box-shadow: 0px 4px 0px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 6px;
+        }
+        .wand-btn:active { transform: translateY(4px); box-shadow: 0px 0px 0px rgba(0,0,0,0); }
+        .wand-active { transform: scale(1.05) translateY(2px); border-color: var(--border-dark); box-shadow: 0 0 15px rgba(217,119,6,0.6); animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% {box-shadow: 0 0 0 0 rgba(217,119,6,0.7);} 70% {box-shadow: 0 0 0 10px rgba(217,119,6,0);} 100% {box-shadow: 0 0 0 0 rgba(217,119,6,0);} }
+
+        .w-wisdom { background: #BAE6FD; color: #0369A1; }
+        .w-rule { background: #FEF08A; color: #B45309; }
+        .w-labor { background: #BBF7D0; color: #15803D; }
+        .w-love { background: #FECDD3; color: #BE123C; }
+
+        .aoe-btn {
+            background: #FFFBEB; border: 3px solid #B45309; padding: 8px 15px; border-radius: 12px; color: #92400E;
+            font-size: 1em; font-weight: bold; cursor: pointer; box-shadow: 0px 3px 0px #FCD34D; font-family: inherit; transition: 0.1s;
+        }
+        .aoe-btn:active { transform: translateY(3px); box-shadow: none; }
+        .lucky-btn { background: #FEF08A; border-color: #D97706; color: #92400E; font-size: 1.1em; }
+
+        #wand-banner {
+            position: fixed; top: 0; left: 0; width: 100%; background: #D97706; color: white;
+            text-align: center; padding: 10px; font-size: 1.4em; font-weight: bold; z-index: 1000;
+            display: none; box-shadow: 0 4px 10px rgba(0,0,0,0.2); letter-spacing: 2px;
+        }
+
+        .grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 15px; width: 100%; max-width: 1500px; padding: 10px;
+        }
+
+        .card-lv0 { background-color: #FFF7ED; background-image: radial-gradient(#FED7AA 1.5px, transparent 1.5px); background-size: 15px 15px; --card-bd: #9A3412; --card-sh: #FFEDD5; }
+        .card-lv1 { background-color: #F0FDF4; background-image: radial-gradient(#BBF7D0 1.5px, transparent 1.5px); background-size: 12px 12px; --card-bd: #15803D; --card-sh: #DCFCE7; }
+        .card-lv2 { background-color: #DCFCE7; background-image: repeating-linear-gradient(45deg, rgba(134,239,172,0.4), rgba(134,239,172,0.4) 10px, transparent 10px, transparent 20px); --card-bd: #16A34A; --card-sh: #86EFAC; }
+        .card-lv3 { background-color: #FEF08A; background-image: repeating-conic-gradient(from 0deg, rgba(255,255,255,0.4) 0deg 15deg, transparent 15deg 30deg), linear-gradient(135deg, #FEF08A, #FDE047); --card-bd: #D97706; --card-sh: #FBBF24; }
+
+        .card {
+            border: 3px solid var(--card-bd); border-radius: 20px; padding: 15px 10px; text-align: center;
+            cursor: pointer; position: relative; box-shadow: 4px 4px 0px var(--card-sh); transition: 0.2s;
+        }
+        .card-highlight { transform: scale(1.1); border-color: #EA580C; box-shadow: 0 0 20px #FFB020; z-index: 100; }
+        .card:active { transform: translate(3px, 3px); box-shadow: 0px 0px 0px var(--card-sh); filter: brightness(0.95); }
+
+        .svg-avatar { width: 70px; height: 70px; margin: 0 auto 5px auto; display: block; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.1)); }
+        .student-name { font-size: 1.4em; font-weight: bold; margin: 5px 0 2px 0; color: #451A03; text-shadow: -1px -1px 0 #FFF, 1px -1px 0 #FFF, -1px 1px 0 #FFF, 1px 1px 0 #FFF;}
+        .total-score { font-size: 1.6em; font-weight: 900; color: #D97706; margin-bottom: 10px; text-shadow: -1px -1px 0 #FFF, 1px -1px 0 #FFF, -1px 1px 0 #FFF, 1px 1px 0 #FFF;}
+
+        .badges-container { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 4px; width: 100%; }
+        .badge { flex: 1; padding: 6px 0; border-radius: 10px; font-weight: 900; display: flex; flex-direction: column; align-items: center; font-size: 0.9em; box-shadow: 1px 1px 0px rgba(0,0,0,0.05); border: 2px solid transparent;}
+        .badge-icon { font-size: 1.1em; line-height: 1; margin-bottom: 2px; }
+        
+        .b-wisdom { background: rgba(224, 242, 254, 0.95); color: var(--c-wisdom); border-color: #BAE6FD; }
+        .b-rule { background: rgba(254, 243, 199, 0.95); color: var(--c-rule); border-color: #FDE68A; }
+        .b-labor { background: rgba(220, 252, 231, 0.95); color: var(--c-labor); border-color: #BBF7D0; }
+        .b-love { background: rgba(255, 228, 230, 0.95); color: var(--c-love); border-color: #FECDD3; }
+
+        #glory-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); z-index: 5000; display: none;
+            flex-direction: column; justify-content: center; align-items: center; backdrop-filter: blur(5px);
+        }
+        .glory-card { text-align: center; animation: gloryPop 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes gloryPop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(8px);
+            display: none; justify-content: center; align-items: center; z-index: 3000;
+        }
+        .modal {
+            background: #FFFFFF; padding: 30px; border-radius: 35px; width: 90%; max-width: 600px;
+            text-align: center; border: 4px solid var(--border-dark); box-shadow: 12px 12px 0px #FCD34D; max-height: 90vh; overflow-y: auto;
+        }
+        #chart-modal { max-width: 800px; }
+
+        .reward-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0; }
+        .btn-reward {
+            background: #FFFFFF; border: 3px solid var(--border-dark); padding: 15px; border-radius: 20px; cursor: pointer;
+            font-family: inherit; font-size: 1.3em; font-weight: bold; box-shadow: 4px 4px 0px #FDE047; transition: 0.1s;
+            display: flex; flex-direction: column; align-items: center; gap: 8px;
+        }
+        .btn-reward:active { transform: translate(3px, 3px); box-shadow: 0px 0px 0px #FDE047; }
+
+        .btn-close {
+            width: 100%; background: #FFFBEB; border: 3px solid #B45309; color: #92400E; padding: 15px;
+            border-radius: 20px; font-size: 1.3em; font-weight: bold; cursor: pointer; font-family: inherit; margin-top: 15px;
+        }
+        .btn-close:active { transform: translateY(3px); }
+
+        .deduct-section { margin-top: 15px; padding-top: 15px; border-top: 2px dashed #D97706; }
+        .deduct-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top:10px; }
+        .btn-deduct { background: #FFFBEB; border: 2px solid #FCD34D; color: #B45309; padding: 8px 5px; border-radius: 12px; cursor: pointer; font-family: inherit; font-weight: bold; transition: 0.1s;}
+        .btn-deduct:active { transform: translateY(2px); }
+
+        #particle-container { position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9999; }
+
+        .footer { width: 100%; max-width: 1200px; padding: 10px 0; text-align: center; }
+        .progress-box { background: #FFFFFF; padding: 20px; border-radius: 25px; border: 3px solid var(--border-dark); box-shadow: 6px 6px 0px #FCD34D; margin-bottom: 20px;}
+        .bar-outer { height: 30px; background: #FEF3C7; border-radius: 15px; border: 3px solid var(--border-dark); overflow: hidden; margin: 15px 0; }
+        .bar-inner { height: 100%; width: 0%; background: linear-gradient(90deg, #FDE047, #F59E0B); transition: 1s; }
+        .bottom-tools { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; }
+    </style>
+</head>
+<body>
+
+    <div id="particle-container"></div>
+    <div id="cloud-status">☁️ 正在连接 Supabase...</div>
+    <div id="wand-banner">⚡快捷施肥模式已开启：直接点击卡片加分！再次点击顶部按钮退出⚡</div>
+
+    <div id="glory-overlay" onclick="this.style.display='none'">
+        <div class="glory-card">
+            <div id="glory-svg" style="width: 250px; height: 250px; margin: 0 auto; filter: drop-shadow(0 0 20px rgba(253,224,71,0.8));"></div>
+            <h1 id="glory-title" style="color: #FDE047; font-size: 3.5em; margin: 20px 0; text-shadow: 2px 2px 0px #D97706;">向阳成长！</h1>
+            <p id="glory-name" style="color: white; font-size: 2.2em; font-weight: bold;"></p>
+            <p style="color: #FEF08A; font-size: 1.2em; margin-top: 15px;">点击屏幕继续追光...</p>
+        </div>
+    </div>
+
+    <div id="noise-panel">
+        <div id="noise-emoji">😴</div>
+        <div id="noise-text" style="color: #15803D; font-weight: bold;">“嘘... 听，是种子在土壤里睡觉的声音”</div>
+        <div class="noise-bar-bg"><div id="noise-bar-fill"></div></div>
+    </div>
+
+    <div class="header">
+        <h1>🌻 一(5)班 向阳花园 🌻</h1>
+        <div class="slogan">“向阳生长，逐光而行”</div>
+        <div class="legend-board" id="legendBoard"></div>
+    </div>
+
+    <div class="control-panel">
+        <div class="panel-section">
+            <span class="panel-label">🪄 快捷施肥：</span>
+            <button class="wand-btn w-wisdom" id="w-wisdom" onclick="toggleWand('wisdom')">💡 智慧</button>
+            <button class="wand-btn w-rule" id="w-rule" onclick="toggleWand('rule')">⭐ 守纪</button>
+            <button class="wand-btn w-labor" id="w-labor" onclick="toggleWand('labor')">✨ 勤劳</button>
+            <button class="wand-btn w-love" id="w-love" onclick="toggleWand('love')">☀️ 友爱</button>
+        </div>
+        <div class="panel-section">
+            <span class="panel-label">🎲 互动：</span>
+            <button class="aoe-btn lucky-btn" onclick="startLottery()">🎲 抽向阳星</button>
+            <button class="aoe-btn" style="background: #F0FDF4; border-color:#16A34A; color:#16A34A;" onclick="showWeekReport()">📊 花园复盘</button>
+        </div>
+        <div class="panel-section">
+            <span class="panel-label">🌍 阳光普照：</span>
+            <button class="aoe-btn" onclick="openGlobalModal('all')">全班</button>
+            <button class="aoe-btn" style="color:#0284C7; border-color:#0284C7;" onclick="openGlobalModal('boy')">👦男生</button>
+            <button class="aoe-btn" style="color:#DB2777; border-color:#DB2777;" onclick="openGlobalModal('girl')">👧女生</button>
+            <button class="aoe-btn" style="background:#FFF7ED; border-color:#EA580C; color:#EA580C;" onclick="toggleNoiseMonitor()">🎤 静音魔法</button>
+        </div>
+    </div>
+
+    <div class="grid" id="studentGrid"></div>
+
+    <div class="footer">
+        <div class="progress-box">
+            <div style="color: #D97706; font-size: 1.3em; font-weight: bold;">“每一朵向阳花，都是一(5)班最灿烂的笑脸”</div>
+            <div class="bar-outer"><div class="bar-inner" id="totalBar"></div></div>
+            <div style="font-size: 1.3em; font-weight: bold; color: #78350F;">花园总光芒：<span id="totalScore" style="color: #EA580C; font-size: 1.4em;">0</span> / 5000</div>
+        </div>
+        <div class="bottom-tools">
+            <button class="aoe-btn" onclick="exportData()">📥 本地备份 (.json)</button>
+            <button class="aoe-btn" onclick="document.getElementById('fileInput').click()">📤 本地恢复</button>
+            <button class="aoe-btn" style="background:#FEE2E2; border-color:#E11D48; color:#BE123C; margin-left: 20px;" onclick="weeklyReset()">🔄 周结算 (清零)</button>
+            <input type="file" id="fileInput" style="display:none" onchange="importData(event)">
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+        <div class="modal" id="modalContent" onclick="event.stopPropagation()">
+            <h2 id="modalTitle" style="color: #D97706; font-size:2em; margin-top:0;">注入阳光</h2>
+            <div class="reward-grid">
+                <button class="btn-reward" style="background:var(--bg-wisdom);" onclick="executeScore(10, 'wisdom')"><span style="font-size:2em">💡</span> 智慧之光 (+10)</button>
+                <button class="btn-reward" style="background:var(--bg-rule);" onclick="executeScore(10, 'rule')"><span style="font-size:2em">⭐</span> 守纪之星 (+10)</button>
+                <button class="btn-reward" style="background:var(--bg-labor);" onclick="executeScore(10, 'labor')"><span style="font-size:2em">✨</span> 勤劳微光 (+10)</button>
+                <button class="btn-reward" style="background:var(--bg-love);" onclick="executeScore(10, 'love')"><span style="font-size:2em">☀️</span> 友爱暖阳 (+10)</button>
+            </div>
+            <div class="deduct-section" id="deductArea">
+                <div style="font-weight:bold; color:#B45309">👇 光芒修正 (-10) 👇</div>
+                <div class="deduct-grid">
+                    <button class="btn-deduct" onclick="executeScore(-10, 'wisdom')">撤销💡</button>
+                    <button class="btn-deduct" onclick="executeScore(-10, 'rule')">撤销⭐</button>
+                    <button class="btn-deduct" onclick="executeScore(-10, 'labor')">撤销✨</button>
+                    <button class="btn-deduct" onclick="executeScore(-10, 'love')">撤销☀️</button>
+                </div>
+            </div>
+            <button class="btn-close" onclick="closeModal(event)">❌ 关闭</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="chartModalOverlay" onclick="this.style.display='none'">
+        <div class="modal" id="chart-modal" onclick="event.stopPropagation()">
+            <h2 style="color: #D97706;">📊 一(5)班 向阳复盘周报</h2>
+            <canvas id="weekChart"></canvas>
+            <button class="btn-close" style="margin-top:20px" onclick="document.getElementById('chartModalOverlay').style.display='none'">返回花园</button>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 🔑 请在这里填入您在 Supabase 拿到的 URL 和 Key
+        // =========================================================================
+        const SUPABASE_URL = "https://frosipycorgxxchsayce.supabase.co";  // 例如: "https://abcdefg.supabase.co"
+        const SUPABASE_KEY = "sb_publishable_9cOQsHco_L-XhM58N_oyMQ_gzWOh3cc"; // 超长的一串字符
+        // =========================================================================
+
+        function updateCloudStatus(msg, color="#B45309", bg="#FFFBEB") {
+            const el = document.getElementById('cloud-status');
+            el.innerText = msg; el.style.color = color; el.style.backgroundColor = bg;
+        }
+
+        // SVG 绘制
+        const svgLv0 = `<svg viewBox="0 0 100 100"><path d="M 10 90 Q 50 60 90 90 Z" fill="#8B4513" opacity="0.8"/><ellipse cx="50" cy="75" rx="15" ry="10" fill="#D2B48C" stroke="#8B4513" stroke-width="2"/><path d="M 45 75 Q 48 78 51 75 M 54 75 Q 57 78 60 75" stroke="#5D4037" stroke-width="2" fill="none" stroke-linecap="round"/><text x="65" y="60" font-family="Comic Sans MS" font-size="14" fill="#A1887F" font-weight="bold">Z</text><text x="75" y="50" font-family="Comic Sans MS" font-size="10" fill="#A1887F" font-weight="bold">z</text></svg>`;
+        const svgLv1 = `<svg viewBox="0 0 100 100"><path d="M 20 90 Q 50 75 80 90 Z" fill="#8B4513" opacity="0.5"/><path d="M 50 80 Q 55 60 50 45" stroke="#4ADE80" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M 50 60 C 35 60, 25 45, 45 45 C 50 45, 50 60, 50 60 Z" fill="#86EFAC" stroke="#22C55E" stroke-width="2" stroke-linejoin="round"/><path d="M 50 50 C 65 50, 75 35, 55 35 C 50 35, 50 50, 50 50 Z" fill="#86EFAC" stroke="#22C55E" stroke-width="2" stroke-linejoin="round"/><circle cx="50" cy="35" r="12" fill="#BBF7D0" stroke="#4ADE80" stroke-width="2"/><circle cx="46" cy="33" r="2" fill="#15803D"/><circle cx="54" cy="33" r="2" fill="#15803D"/><path d="M 47 38 Q 50 41 53 38" stroke="#15803D" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="43" cy="36" r="3" fill="#FCA5A5" opacity="0.7"/><circle cx="57" cy="36" r="3" fill="#FCA5A5" opacity="0.7"/></svg>`;
+        const svgLv2 = `<svg viewBox="0 0 100 100"><path d="M 30 90 L 70 90 L 75 65 L 25 65 Z" fill="#D97706" stroke="#B45309" stroke-width="2" stroke-linejoin="round"/><rect x="22" y="55" width="56" height="10" rx="4" fill="#F59E0B" stroke="#B45309" stroke-width="2"/><path d="M 50 55 Q 40 35 50 15" stroke="#22C55E" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M 47 45 C 20 45, 15 25, 40 30 C 45 31, 47 45, 47 45 Z" fill="#4ADE80" stroke="#16A34A" stroke-width="2" stroke-linejoin="round"/><path d="M 53 35 C 80 35, 85 15, 60 20 C 55 21, 53 35, 53 35 Z" fill="#4ADE80" stroke="#16A34A" stroke-width="2" stroke-linejoin="round"/><circle cx="50" cy="15" r="14" fill="#FEF08A" stroke="#D97706" stroke-width="2"/><circle cx="45" cy="12" r="2.5" fill="#854D0E"/><circle cx="55" cy="12" r="2.5" fill="#854D0E"/><path d="M 46 18 Q 50 22 54 18" stroke="#854D0E" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="41" cy="16" r="3" fill="#FCA5A5" opacity="0.8"/><circle cx="59" cy="16" r="3" fill="#FCA5A5" opacity="0.8"/><path d="M 50 1 L 45 6 L 55 6 Z" fill="#F59E0B"/><path d="M 36 6 L 38 12 L 43 7 Z" fill="#F59E0B"/><path d="M 64 6 L 62 12 L 57 7 Z" fill="#F59E0B"/></svg>`;
+        const svgLv3 = `<svg viewBox="0 0 100 100"><g fill="#FDE047" stroke="#F59E0B" stroke-width="2"><path d="M 50 50 L 50 5 L 60 20 Z" transform="rotate(0 50 50)"/><path d="M 50 50 L 50 5 L 60 20 Z" transform="rotate(45 50 50)"/><path d="M 50 50 L 50 5 L 60 20 Z" transform="rotate(90 50 50)"/><path d="M 50 50 L 50 5 L 60 20 Z" transform="rotate(135 50 50)"/><path d="M 50 50 L 50 5 L 60 20 Z" transform="rotate(180 50 50)"/><path d="M 50 50 L 50 5 L 60 20 Z" transform="rotate(225 50 50)"/><path d="M 50 50 L 50 5 L 60 20 Z" transform="rotate(270 50 50)"/><path d="M 50 50 L 50 5 L 60 20 Z" transform="rotate(315 50 50)"/><path d="M 50 50 L 50 5 L 40 20 Z" transform="rotate(0 50 50)"/><path d="M 50 50 L 50 5 L 40 20 Z" transform="rotate(45 50 50)"/><path d="M 50 50 L 50 5 L 40 20 Z" transform="rotate(90 50 50)"/><path d="M 50 50 L 50 5 L 40 20 Z" transform="rotate(135 50 50)"/><path d="M 50 50 L 50 5 L 40 20 Z" transform="rotate(180 50 50)"/><path d="M 50 50 L 50 5 L 40 20 Z" transform="rotate(225 50 50)"/><path d="M 50 50 L 50 5 L 40 20 Z" transform="rotate(270 50 50)"/><path d="M 50 50 L 50 5 L 40 20 Z" transform="rotate(315 50 50)"/></g><circle cx="50" cy="50" r="22" fill="#8B4513" stroke="#5D4037" stroke-width="3"/><circle cx="50" cy="50" r="18" fill="#A0522D" stroke-dasharray="2 2" stroke="#D2691E"/><path d="M35 25 L42 10 L50 20 L58 10 L65 25 Z" fill="#FBBF24" stroke="#B45309" stroke-width="2"/><circle cx="43" cy="48" r="3" fill="#FFF"/><circle cx="57" cy="48" r="3" fill="#FFF"/><path d="M 43 55 Q 50 63 57 55" stroke="#FFF" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="36" cy="52" r="4" fill="#FCA5A5" opacity="0.8"/><circle cx="64" cy="52" r="4" fill="#FCA5A5" opacity="0.8"/></svg>`;
+
+        document.getElementById('legendBoard').innerHTML = `
+            <div class="legend-item"><div style="width:30px;height:30px;">${svgLv0}</div> 沉睡种子 <span>(0)</span></div>
+            <div class="legend-item" style="color: #CBD5E1;">➔</div>
+            <div class="legend-item"><div style="width:30px;height:30px;">${svgLv1}</div> 破土幼芽 <span>(1-49)</span></div>
+            <div class="legend-item" style="color: #CBD5E1;">➔</div>
+            <div class="legend-item"><div style="width:30px;height:30px;">${svgLv2}</div> 茁壮绿植 <span>(50-149)</span></div>
+            <div class="legend-item" style="color: #CBD5E1;">➔</div>
+            <div class="legend-item"><div style="width:30px;height:30px;">${svgLv3}</div> 灿烂向阳花 <span>(150+)</span></div>
+        `;
+
+        const rawNames = ["邓睿心", "刘悦桐", "李梓瑗", "刘嘉诺", "官宸晞", "宋嘉淇", "熊宸晨", "周艺馨", "吴槿媛", "段雨希", "林泽熙", "邱思语", "陈一玲", "赵罗尼", "黄诗桐", "罗莉", "罗鑫怡", "李婧彤", "刘筱沫", "杨依可", "黄梓焓", "陈栩聪", "向俊毅", "曾辉腾", "郑林浩", "罗涵煜", "项一诺", "肖海涛", "刘子皓", "吴翰睿", "郑旭辉", "尉云泽", "江俞成", "向俊宸", "刘付俊业", "李浩宸", "杨政", "王梓恒", "于文博", "罗梓轩", "赖明昊", "张诺"];
+        let students = rawNames.map((name, index) => ({ id: index + 1, name: name, wisdom: 0, rule: 0, labor: 0, love: 0, gender: index < 21 ? 'girl' : 'boy' }));
+
+        let activeTarget = null, wandMode = null, isMonitoringNoise = false, smoothedVol = 0, chartInstance = null;
+        let audioCtx, analyser, dataArray, micSource, noiseAnimId;
+
+        // 🚀 初始化与 Supabase 读取
+        async function init() {
+            // 1. 先用本地数据秒速渲染
+            const saved = localStorage.getItem('starData_xiangyang_teachflow');
+            if (saved) students = JSON.parse(saved);
+            render(false);
+
+            if (!SUPABASE_URL.startsWith("http")) {
+                updateCloudStatus("⚠️ 纯本地模式 (未配置 URL)", "#B45309", "#FEF3C7");
+                return;
+            }
+
+            // 2. 尝试从 Supabase 读取数据
+            updateCloudStatus("☁️ 正在同步 Supabase...");
+            try {
+                // 查询表 class_data 中 id=1 的数据
+                const response = await fetch(`${SUPABASE_URL}/rest/v1/class_data?id=eq.1&select=*`, {
+                    headers: {
+                        'apikey': SUPABASE_KEY,
+                        'Authorization': `Bearer ${SUPABASE_KEY}`
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data && data.length > 0 && data[0].students) {
+                    // 如果云端有数据，用云端覆盖本地
+                    students = data[0].students;
+                    render(false);
+                    updateCloudStatus("☁️ Supabase 同步成功", "#15803D", "#DCFCE7");
+                } else {
+                    // 如果云端没数据，说明是第一次运行，把现在的本地数据传上去初始化
+                    syncToSupabase(true); 
+                }
+                setTimeout(() => document.getElementById('cloud-status').style.opacity = '0.5', 3000);
+            } catch (error) {
+                console.error("Supabase 同步失败:", error);
+                updateCloudStatus("⚠️ 网络波动，使用本地数据", "#BE123C", "#FFE4E6");
+            }
+        }
+
+        // 📤 保存数据到 Supabase
+        async function syncToSupabase(isInit = false) {
+            if (!SUPABASE_URL.startsWith("http")) return; // 未配置则静默跳过
+            
+            document.getElementById('cloud-status').style.opacity = '1';
+            updateCloudStatus(isInit ? "☁️ 初始化 Supabase..." : "☁️ 正在保存至云端...");
+
+            try {
+                // 使用 POST 请求进行 Upsert (插入或更新，依赖主键 id)
+                await fetch(`${SUPABASE_URL}/rest/v1/class_data`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'apikey': SUPABASE_KEY,
+                        'Authorization': `Bearer ${SUPABASE_KEY}`,
+                        'Prefer': 'resolution=merge-duplicates' // 冲突时合并(Upsert)
+                    },
+                    // 固定用 id: 1 来代表整个一(5)班的数据
+                    body: JSON.stringify({ id: 1, students: students }) 
+                });
+                updateCloudStatus("☁️ Supabase 已保存", "#15803D", "#DCFCE7");
+                setTimeout(() => document.getElementById('cloud-status').style.opacity = '0.5', 2000);
+            } catch (error) {
+                console.error("Supabase 保存失败:", error);
+                updateCloudStatus("⚠️ 云端保存失败，已存本地", "#BE123C", "#FFE4E6");
+            }
+        }
+
+        function getStarInfo(total) {
+            if (total === 0) return { svg: svgLv0, cls: "card-lv0", name: "沉睡种子" }; 
+            if (total < 50) return { svg: svgLv1, cls: "card-lv1", name: "破土幼芽" }; 
+            if (total < 150) return { svg: svgLv2, cls: "card-lv2", name: "茁壮绿植" }; 
+            return { svg: svgLv3, cls: "card-lv3", name: "灿烂向阳花" }; 
+        }
+
+        function render(shouldSync = true) {
+            const grid = document.getElementById('studentGrid'); grid.innerHTML = '';
+            let classTotal = 0;
+            students.forEach(s => {
+                const total = s.wisdom + s.rule + s.labor + s.love; classTotal += total;
+                const info = getStarInfo(total);
+                const card = document.createElement('div'); card.className = `card ${info.cls}`; card.id = `student-${s.id}`;
+                card.onclick = (e) => handleCardClick(s.id, s.name, e);
+                card.innerHTML = `
+                    <div class="svg-avatar">${info.svg}</div>
+                    <div class="student-name">${s.name}</div>
+                    <div class="total-score">${total}</div>
+                    <div class="badges-container">
+                        <div class="badge b-wisdom"><span class="badge-icon">💡</span><span class="badge-score">${s.wisdom}</span></div>
+                        <div class="badge b-rule"><span class="badge-icon">⭐</span><span class="badge-score">${s.rule}</span></div>
+                        <div class="badge b-labor"><span class="badge-icon">✨</span><span class="badge-score">${s.labor}</span></div>
+                        <div class="badge b-love"><span class="badge-icon">☀️</span><span class="badge-score">${s.love}</span></div>
+                    </div>`;
+                grid.appendChild(card);
+            });
+            document.getElementById('totalScore').innerText = classTotal;
+            document.getElementById('totalBar').style.width = Math.min((classTotal/5000)*100, 100) + '%';
+            
+            // 永远保持本地缓存
+            localStorage.setItem('starData_xiangyang_teachflow', JSON.stringify(students));
+            
+            if (shouldSync) {
+                syncToSupabase();
+            }
+        }
+
+        function startLottery() {
+            if(wandMode) toggleWand(null);
+            let duration = 3000, start = Date.now();
+            let timer = setInterval(() => {
+                let randomId = Math.floor(Math.random() * students.length) + 1;
+                document.querySelectorAll('.card').forEach(c => c.classList.remove('card-highlight'));
+                document.getElementById(`student-${randomId}`).classList.add('card-highlight');
+                if (Date.now() - start > duration) {
+                    clearInterval(timer);
+                    let winner = students[randomId-1];
+                    setTimeout(() => alert(`🌻 恭喜向阳少年：${winner.name}！`), 200);
+                }
+            }, 100);
+        }
+
+        function weeklyReset() {
+            if(confirm("⚠️ 确定要进行【周结算】吗？\n\n所有光芒值清零，开启新的一周！\n建议先点击【备份数据】。")) {
+                students.forEach(s => { s.wisdom = 0; s.rule = 0; s.labor = 0; s.love = 0; });
+                render();
+                createParticles(true); 
+                setTimeout(() => alert("✅ 周结算完成！小种子已准备好迎接新一周的阳光！"), 500);
+            }
+        }
+
+        function showWeekReport() {
+            const stats = { wisdom: 0, rule: 0, labor: 0, love: 0 };
+            students.forEach(s => { stats.wisdom += s.wisdom; stats.rule += s.rule; stats.labor += s.labor; stats.love += s.love; });
+            document.getElementById('chartModalOverlay').style.display = 'flex';
+            if (chartInstance) chartInstance.destroy();
+            chartInstance = new Chart(document.getElementById('weekChart'), {
+                type: 'bar',
+                data: { labels: ['💡智慧之光', '⭐守纪之星', '✨勤劳微光', '☀️友爱暖阳'], 
+                        datasets: [{ data: [stats.wisdom, stats.rule, stats.labor, stats.love], 
+                        backgroundColor: ['#38BDF8', '#FBBF24', '#4ADE80', '#FB7185'] }] },
+                options: { plugins: { legend: { display: false } } }
+            });
+        }
+
+        function triggerGlory(student, info) {
+            const overlay = document.getElementById('glory-overlay');
+            document.getElementById('glory-svg').innerHTML = info.svg;
+            document.getElementById('glory-name').innerText = `${student.name} 进阶为【${info.name}】`;
+            overlay.style.display = 'flex';
+            createParticles(true);
+        }
+
+        function handleCardClick(id, name, e) {
+            if (wandMode) { activeTarget = id; executeScore(10, wandMode, true); } 
+            else { 
+                activeTarget = id; 
+                document.getElementById('modalTitle').innerText = `为 ${name} 注入阳光`; 
+                document.getElementById('deductArea').style.display = 'block';
+                document.getElementById('modalOverlay').style.display = 'flex'; 
+            }
+        }
+
+        function executeScore(amount, type, isSilent = false) {
+            let targets = [];
+            if (typeof activeTarget === 'number') targets = [students.find(x => x.id === activeTarget)];
+            else targets = activeTarget === 'all' ? students : students.filter(x => x.gender === activeTarget);
+
+            targets.forEach(s => {
+                const oldTotal = s.wisdom + s.rule + s.labor + s.love;
+                const oldInfo = getStarInfo(oldTotal);
+                
+                s[type] = Math.max(0, s[type] + amount);
+                
+                const newTotal = s.wisdom + s.rule + s.labor + s.love;
+                const newInfo = getStarInfo(newTotal);
+                
+                if (amount > 0) {
+                    if (oldInfo.name !== newInfo.name) {
+                        triggerGlory(s, newInfo);
+                    } else {
+                        let scaleTarget = 1.05;
+                        anime({ targets: `#student-${s.id}`, scale: [1, scaleTarget, 1], duration: 400, easing: 'easeOutElastic(1, .6)' });
+                    }
+                } else if (amount < 0 && oldTotal !== newTotal) {
+                    anime({ targets: `#student-${s.id}`, translateX: [0, -5, 5, -5, 5, 0], duration: 400 });
+                }
+            });
+            if(amount > 0) createParticles(); 
+            render(true); // 触发云端保存
+            if (!isSilent) closeModal();
+        }
+
+        function toggleWand(t) { 
+            wandMode = (wandMode === t ? null : t); 
+            document.querySelectorAll('.wand-btn').forEach(b => b.classList.toggle('wand-active', b.id === `w-${wandMode}`)); 
+            document.getElementById('wand-banner').style.display = wandMode ? 'block' : 'none';
+        }
+        function openGlobalModal(g) { 
+            if(wandMode) toggleWand(null);
+            activeTarget = g; 
+            document.getElementById('modalTitle').innerText = g === 'all' ? "全班阳光普照" : (g === 'boy' ? "全体男生阳光普照" : "全体女生阳光普照");
+            document.getElementById('deductArea').style.display = 'none';
+            document.getElementById('modalOverlay').style.display = 'flex'; 
+        }
+        function closeModal() { document.getElementById('modalOverlay').style.display = 'none'; }
+
+        function createParticles(big = false) {
+            const container = document.getElementById('particle-container');
+            let count = big ? 80 : ((typeof activeTarget === 'string') ? 60 : 25);
+            for (let i = 0; i < count; i++) {
+                const p = document.createElement('div'); p.innerText = ['✨','☀️','🌻','🌱'][Math.floor(Math.random()*4)]; 
+                p.style.position = 'fixed'; 
+                p.style.left = (typeof activeTarget === 'string' || big) ? (Math.random()*100+'%') : '50%'; 
+                p.style.top = (typeof activeTarget === 'string' || big) ? (Math.random()*100+'%') : '50%'; 
+                p.style.fontSize = (Math.random()*30+20)+'px'; container.appendChild(p);
+                anime({ targets: p, translateX: (Math.random()-0.5)*1000, translateY: (Math.random()-0.5)*1000, opacity: [1,0], scale: [0, 2], duration: 1500, complete: () => p.remove() });
+            }
+        }
+
+        function toggleNoiseMonitor() {
+            if (isMonitoringNoise) { 
+                isMonitoringNoise = false; 
+                cancelAnimationFrame(noiseAnimId); if(audioCtx) {audioCtx.close(); audioCtx = null;}
+                document.getElementById('noise-panel').style.display = 'none'; 
+            } else { 
+                navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+                    isMonitoringNoise = true; document.getElementById('noise-panel').style.display = 'block';
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)(); 
+                    analyser = audioCtx.createAnalyser(); analyser.fftSize = 256;
+                    micSource = audioCtx.createMediaStreamSource(stream); micSource.connect(analyser);
+                    dataArray = new Uint8Array(analyser.frequencyBinCount);
+                    
+                    const loop = () => {
+                        if (!isMonitoringNoise) return;
+                        analyser.getByteFrequencyData(dataArray);
+                        let vol = dataArray.reduce((a,b)=>a+b)/dataArray.length; 
+                        let volPercent = (vol/120)*100; if(volPercent > 100) volPercent = 100;
+                        smoothedVol = smoothedVol*0.85 + volPercent*0.15;
+                        
+                        document.getElementById('noise-bar-fill').style.width = smoothedVol + '%';
+                        const emoji = document.getElementById('noise-emoji');
+                        const text = document.getElementById('noise-text');
+                        
+                        if (smoothedVol < 25) {
+                            document.getElementById('noise-bar-fill').style.backgroundColor = '#4ADE80';
+                            emoji.innerText = '😴'; text.innerText = '“嘘... 听，是种子在土壤里睡觉的声音”'; text.style.color = '#15803D';
+                        } else if (smoothedVol < 60) {
+                            document.getElementById('noise-bar-fill').style.backgroundColor = '#F59E0B';
+                            emoji.innerText = '🤔'; text.innerText = '“有点小声音哦，请切换成【悄悄话】模式~”'; text.style.color = '#B45309';
+                        } else {
+                            document.getElementById('noise-bar-fill').style.backgroundColor = '#E11D48';
+                            emoji.innerText = '🙉'; text.innerText = '“哇哦！太吵啦，小芽都被吓坏了！”'; text.style.color = '#BE123C';
+                        }
+                        noiseAnimId = requestAnimationFrame(loop);
+                    };
+                    loop();
+                }).catch(err => alert("无法获取麦克风哦！请检查一体机权限。"));
+            }
+        }
+
+        function exportData() {
+            const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(students)], {type:'application/json'})); a.download = `一5班向阳花园数据_${new Date().toLocaleDateString()}.json`; a.click();
+        }
+        function importData(e) {
+            const reader = new FileReader(); reader.onload = (ev) => { students = JSON.parse(ev.target.result); render(true); alert("数据已恢复并同步到云端！");}; reader.readAsText(e.target.files[0]);
+        }
+
+        // 启动系统
+        init();
+    </script>
+</body>
+</html>
